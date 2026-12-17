@@ -1,0 +1,1469 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ASCII Bouquet & Morphing Letter for oom</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: #050508;
+      color: #f8f4f6;
+      font-family: -apple-system, BlinkMacSystemFont, "Sukhumvit Set", "Thonburi", "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background:
+        radial-gradient(circle at 50% 42%, rgba(255, 105, 180, 0.08) 0%, rgba(50, 205, 50, 0.04) 36%, transparent 70%),
+        #050508;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    /* Top Minimalist Header Bar */
+    .top-bar {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      right: 16px;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .top-bar > * {
+      pointer-events: auto;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(16, 16, 22, 0.78);
+      border: 1px solid rgba(255, 183, 213, 0.24);
+      color: #ffe4f0;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+    }
+
+    .counter-pill {
+      color: #a3ff57;
+      border-color: rgba(163, 255, 87, 0.32);
+      text-shadow: 0 0 8px rgba(163, 255, 87, 0.45);
+    }
+
+    .replay-btn {
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .replay-btn:active {
+      transform: scale(0.94);
+      background: rgba(255, 105, 180, 0.2);
+      border-color: rgba(255, 183, 213, 0.6);
+    }
+
+    /* Bottom Pulsing Hint */
+    .hint-bar {
+      position: absolute;
+      bottom: 28px;
+      left: 16px;
+      right: 16px;
+      z-index: 15;
+      text-align: center;
+      pointer-events: none;
+      transition: opacity 0.55s ease, transform 0.55s ease;
+    }
+
+    .hint-bar.hidden {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+
+    .hint-text {
+      display: inline-block;
+      font-size: 13px;
+      line-height: 1.45;
+      color: rgba(255, 228, 240, 0.9);
+      letter-spacing: 0.02em;
+      text-shadow: 0 0 14px rgba(255, 105, 180, 0.5), 0 2px 8px rgba(0, 0, 0, 0.9);
+      animation: softPulse 2.1s ease-in-out infinite;
+    }
+
+    @keyframes softPulse {
+      0%, 100% { opacity: 0.55; transform: translateY(0); }
+      50% { opacity: 1; transform: translateY(-2px); }
+    }
+
+    /* Bouquet Dedication Overlay ("for oom") */
+    .bouquet-footer {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      bottom: 66px;
+      z-index: 16;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(16px);
+      transition: opacity 0.8s ease, transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .bouquet-footer.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .dedication-for {
+      font-family: Georgia, "Times New Roman", serif;
+      font-style: italic;
+      font-size: 18px;
+      color: rgba(255, 228, 240, 0.84);
+      letter-spacing: 0.08em;
+      margin-bottom: 2px;
+      text-shadow: 0 0 14px rgba(255, 105, 180, 0.4);
+    }
+
+    .dedication-name {
+      font-family: Georgia, "Times New Roman", serif;
+      font-weight: 700;
+      font-size: 36px;
+      line-height: 1.1;
+      color: #ffffff;
+      letter-spacing: 0.04em;
+      text-shadow:
+        0 0 16px rgba(255, 183, 213, 0.78),
+        0 0 34px rgba(255, 105, 180, 0.42);
+    }
+
+    /* Envelope CTA Button Wrapper */
+    .envelope-cta-wrap {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      bottom: 58px;
+      z-index: 19;
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .open-letter-btn {
+      pointer-events: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 13px 30px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 183, 213, 0.62);
+      background: linear-gradient(135deg, rgba(255, 105, 180, 0.28) 0%, rgba(214, 51, 132, 0.42) 100%);
+      color: #fff6f9;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow:
+        0 8px 28px rgba(0, 0, 0, 0.65),
+        0 0 22px rgba(255, 105, 180, 0.42);
+      opacity: 0;
+      transform: translateY(14px) scale(0.94);
+      transition: opacity 0.65s ease, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .open-letter-btn.show {
+      pointer-events: auto;
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      animation: btnGlow 2.4s ease-in-out infinite;
+    }
+
+    .open-letter-btn:active {
+      transform: scale(0.94);
+    }
+
+    @keyframes btnGlow {
+      0%, 100% { box-shadow: 0 8px 28px rgba(0, 0, 0, 0.65), 0 0 18px rgba(255, 105, 180, 0.36); }
+      50% { box-shadow: 0 8px 34px rgba(0, 0, 0, 0.65), 0 0 34px rgba(255, 183, 213, 0.72); }
+    }
+
+    /* Tap Ripple Effect */
+    .tap-ripple {
+      position: fixed;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 183, 213, 0.85);
+      box-shadow: 0 0 16px rgba(255, 105, 180, 0.55);
+      pointer-events: none;
+      z-index: 12;
+      animation: rippleAnim 0.7s ease-out forwards;
+    }
+
+    @keyframes rippleAnim {
+      0% { opacity: 0.92; transform: translate(-50%, -50%) scale(0.2); }
+      100% { opacity: 0; transform: translate(-50%, -50%) scale(2.1); }
+    }
+
+    /* Glassmorphic Secret Letter Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(4, 4, 8, 0.84);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+
+    .modal-overlay.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      position: relative;
+      width: 100%;
+      max-width: 380px;
+      background: linear-gradient(160deg, rgba(24, 16, 28, 0.95) 0%, rgba(10, 10, 16, 0.97) 100%);
+      border: 1px solid rgba(255, 183, 213, 0.36);
+      border-radius: 26px;
+      padding: 28px 22px 22px;
+      text-align: center;
+      box-shadow: 0 26px 64px rgba(0, 0, 0, 0.92), 0 0 42px rgba(255, 105, 180, 0.2);
+      transform: translateY(20px) scale(0.95);
+      transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .modal-overlay.open .modal-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .close-icon {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.08);
+      color: rgba(255, 228, 240, 0.82);
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-emblem {
+      font-size: 28px;
+      margin-bottom: 8px;
+      filter: drop-shadow(0 0 12px rgba(255, 105, 180, 0.55));
+    }
+
+    .modal-title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 22px;
+      color: #ffb7d5;
+      margin-bottom: 10px;
+    }
+
+    .modal-title span {
+      color: #ffffff;
+    }
+
+    .divider {
+      width: 58px;
+      height: 1.5px;
+      margin: 0 auto 16px;
+      background: linear-gradient(90deg, transparent, #ff69b4, transparent);
+    }
+
+    .letter-text {
+      font-size: 15px;
+      line-height: 1.8;
+      color: #fff6f9;
+      white-space: pre-line;
+      max-height: 44vh;
+      overflow-y: auto;
+      padding: 4px 6px;
+      user-select: text;
+    }
+
+    .modal-actions {
+      margin-top: 22px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn-ghost {
+      flex: 1 1 46%;
+      padding: 11px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 183, 213, 0.32);
+      background: rgba(255, 255, 255, 0.06);
+      color: #ffb7d5;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-solid {
+      flex: 1 1 100%;
+      padding: 12px 16px;
+      border-radius: 999px;
+      border: none;
+      background: linear-gradient(135deg, #ffb7d5 0%, #ff69b4 55%, #d63384 100%);
+      color: #16060f;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Customize Form */
+    .field {
+      text-align: left;
+      margin-bottom: 12px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 11px;
+      color: rgba(255, 228, 240, 0.74);
+      margin-bottom: 5px;
+    }
+
+    .field input,
+    .field textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(0, 0, 0, 0.48);
+      color: #fff;
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+      user-select: text;
+    }
+
+    .field input:focus,
+    .field textarea:focus {
+      border-color: #ff69b4;
+    }
+
+    .copy-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .copy-status {
+      font-size: 11px;
+      color: #a3ff57;
+      height: 15px;
+      margin-top: 4px;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+  </style>
+</head>
+<body>
+  <main id="app">
+    <canvas id="sceneCanvas"></canvas>
+
+    <!-- Minimalist Top Controls -->
+    <div class="top-bar">
+      <div id="counterPill" class="pill counter-pill">แตะเพื่อปลูกดอกไม้ (0 / 7)</div>
+      <button type="button" id="replayBtn" class="pill replay-btn">↻ เล่นใหม่</button>
+    </div>
+
+    <!-- Bouquet Dedication ("for oom") -->
+    <div id="bouquetFooter" class="bouquet-footer">
+      <div class="dedication-for">for</div>
+      <div id="dedicationName" class="dedication-name">oom</div>
+    </div>
+
+    <!-- Bottom Pulsing Hint -->
+    <div id="hintBar" class="hint-bar">
+      <span id="hintText" class="hint-text">แตะหน้าจอเพื่อปลูกดอกไม้พร้อมก้าน</span>
+    </div>
+
+    <!-- Envelope Open Button -->
+    <div class="envelope-cta-wrap">
+      <button type="button" id="openLetterBtn" class="open-letter-btn">เปิดจดหมาย 💌</button>
+    </div>
+  </main>
+
+  <!-- Secret Letter Modal -->
+  <div id="letterModal" class="modal-overlay">
+    <div class="modal-card" onclick="event.stopPropagation()">
+      <button type="button" id="closeLetterBtn" class="close-icon" aria-label="ปิด">✕</button>
+      <div class="modal-emblem">💌</div>
+      <div class="modal-title">ถึง <span id="letterToName">oom</span></div>
+      <div class="divider"></div>
+      <div id="letterBody" class="letter-text">ขอบคุณที่เป็นความสบายใจให้กันนะ ไว้มีโอกาสจะเอาดอกไม้ของจริงไปให้เลย 💌</div>
+      <div class="modal-actions">
+        <button type="button" id="closeLetterOkBtn" class="btn-solid">ปิด</button>
+        <button type="button" id="editMsgBtn" class="btn-ghost">แก้ไขข้อความ &amp; สร้างลิงก์</button>
+        <button type="button" id="modalReplayBtn" class="btn-ghost">เล่นใหม่อีกครั้ง</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Customize Message & Share Link Modal -->
+  <div id="editModal" class="modal-overlay">
+    <div class="modal-card" onclick="event.stopPropagation()">
+      <button type="button" id="closeEditBtn" class="close-icon" aria-label="ปิด">✕</button>
+      <div class="modal-title" style="font-size: 18px; margin-bottom: 14px;">แก้ไขข้อความ &amp; สร้างลิงก์</div>
+
+      <div class="field">
+        <label for="inputName">ชื่อผู้รับ (?to=)</label>
+        <input id="inputName" type="text" maxlength="32" placeholder="oom" />
+      </div>
+
+      <div class="field">
+        <label for="inputMsg">ข้อความในจดหมาย (?msg=)</label>
+        <textarea id="inputMsg" rows="4" maxlength="600" placeholder="พิมพ์ข้อความพิเศษที่อยากส่งให้ oom..."></textarea>
+      </div>
+
+      <div class="field">
+        <label for="shareUrlField">ลิงก์สำหรับแชร์</label>
+        <div class="copy-row">
+          <input id="shareUrlField" type="text" readonly style="font-size: 11px; color: #a3ff57;" />
+          <button type="button" id="copyBtn" class="btn-ghost" style="flex: 0 0 auto; padding: 9px 14px;">คัดลอก</button>
+        </div>
+        <div id="copyStatus" class="copy-status">คัดลอกลิงก์เรียบร้อยแล้ว!</div>
+      </div>
+
+      <div class="modal-actions" style="margin-top: 14px;">
+        <button type="button" id="saveBtn" class="btn-solid">บันทึกข้อความ</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // =====================================================================
+      // 1. URL PARAMS & TEXT STATE
+      // =====================================================================
+      var MAX_FLOWERS = 7;
+      var DEFAULT_NAME = "oom";
+      var DEFAULT_MSG = "ขอบคุณที่เป็นความสบายใจให้กันนะ ไว้มีโอกาสจะเอาดอกไม้ของจริงไปให้เลย 💌";
+
+      var recipientName = DEFAULT_NAME;
+      var letterMessage = DEFAULT_MSG;
+
+      function loadParams() {
+        try {
+          var qs = new URLSearchParams(window.location.search);
+          var hash = new URLSearchParams((window.location.hash || "").replace(/^#/, ""));
+          var toParam = qs.get("to") || qs.get("name") || hash.get("to");
+          var msgParam = qs.get("msg") || qs.get("message") || hash.get("msg");
+          if (toParam && toParam.trim()) recipientName = toParam.trim().slice(0, 32);
+          if (msgParam && msgParam.trim()) letterMessage = msgParam.trim().slice(0, 600);
+        } catch (err) {}
+      }
+
+      function buildShareUrl(toStr, msgStr) {
+        var params = [];
+        if (toStr && toStr !== DEFAULT_NAME) params.push("to=" + encodeURIComponent(toStr));
+        if (msgStr && msgStr !== DEFAULT_MSG) params.push("msg=" + encodeURIComponent(msgStr));
+        var suffix = params.length ? "?" + params.join("&") : "";
+        var href = window.location.href || "";
+        if (href.indexOf("about:") === 0 || href.indexOf("blob:") === 0 || href.indexOf("data:") === 0) {
+          return "https://your-site.com/index.html" + suffix;
+        }
+        return href.split("?")[0].split("#")[0] + suffix;
+      }
+
+      function syncTextUI() {
+        document.getElementById("dedicationName").textContent = recipientName;
+        document.getElementById("letterToName").textContent = recipientName;
+        document.getElementById("letterBody").textContent = letterMessage;
+      }
+
+      loadParams();
+      syncTextUI();
+
+      // =====================================================================
+      // 2. CANVAS & HIGH-DPI SCALING
+      // =====================================================================
+      var canvas = document.getElementById("sceneCanvas");
+      var ctx = canvas.getContext("2d");
+      var W = 390;
+      var H = 844;
+      var dpr = 1;
+
+      var bouquetCenterX = 0;
+      var bouquetCenterY = 0;
+      var bouquetTieY = 0;
+      var cellSize = 6;
+
+      function computeLayout() {
+        bouquetCenterX = W * 0.5;
+        bouquetCenterY = H * 0.34;
+        cellSize = Math.max(4.4, Math.min(7.2, Math.min(W, H * 0.65) / 62));
+        bouquetTieY = bouquetCenterY + 24 * cellSize;
+      }
+
+      function resizeCanvas() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+        W = window.innerWidth;
+        H = window.innerHeight;
+        canvas.width = Math.floor(W * dpr);
+        canvas.height = Math.floor(H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        computeLayout();
+        initMatrixColumns();
+        recomputeTargetsForResize();
+      }
+
+      // =====================================================================
+      // 3. MATRIX ASCII RAIN BACKGROUND
+      // =====================================================================
+      var MATRIX_CHARS = "01*+/#%$&@░▒▓";
+      var matrixCols = [];
+      var matrixFontSize = 12;
+
+      function initMatrixColumns() {
+        matrixCols = [];
+        var count = Math.ceil(W / 16);
+        for (var i = 0; i < count; i++) {
+          matrixCols.push({
+            x: i * 16 + Math.random() * 6,
+            y: Math.random() * H,
+            speed: 0.65 + Math.random() * 1.35,
+            length: 7 + Math.floor(Math.random() * 12),
+            alpha: 0.08 + Math.random() * 0.16,
+            seed: Math.floor(Math.random() * 100)
+          });
+        }
+      }
+
+      // =====================================================================
+      // 4. ASCII FLOWER, STEM, LEAF, RIBBON & ENVELOPE GENERATORS
+      // =====================================================================
+      function pickGlyph(intensity) {
+        if (intensity > 0.85) return "@";
+        if (intensity > 0.7) return "#";
+        if (intensity > 0.52) return "*";
+        if (intensity > 0.34) return "+";
+        return ".";
+      }
+
+      // Pink Stargazer Lily head (local coords relative to flower center)
+      function generatePinkLilyPixels(scale) {
+        var pixels = [];
+        var petalCount = 6;
+        var radius = 10.2 * scale;
+        var map = {};
+
+        for (var p = 0; p < petalCount; p++) {
+          var baseAngle = (Math.PI * 2 * p) / petalCount - Math.PI / 2;
+          var stepsR = 11;
+          var stepsA = 6;
+
+          for (var ir = 1; ir <= stepsR; ir++) {
+            var rNorm = ir / stepsR;
+            var r = rNorm * radius;
+            var halfWidth = Math.sin(rNorm * Math.PI) * 0.34 * (1 - rNorm * 0.2);
+
+            for (var ia = -stepsA; ia <= stepsA; ia++) {
+              var aNorm = ia / stepsA;
+              var ang = baseAngle + aNorm * halfWidth;
+              var gx = Math.round(Math.cos(ang) * r);
+              var gy = Math.round(Math.sin(ang) * r);
+              var key = gx + "," + gy;
+
+              var edgeFactor = Math.abs(aNorm);
+              var color = "#ff69b4";
+              var ch = "*";
+
+              if (edgeFactor > 0.78 || rNorm > 0.88) {
+                color = rNorm > 0.9 ? "#fff5f8" : "#ffe4f0";
+                ch = pickGlyph(0.32 + Math.random() * 0.2);
+              } else if (rNorm < 0.32) {
+                color = "#d63384";
+                ch = "@";
+              } else if (edgeFactor < 0.2 && rNorm < 0.74) {
+                color = "#ffb7d5";
+                ch = "#";
+              } else {
+                var speckle = Math.sin(gx * 2.1 + gy * 1.7 + p * 3.1) > 0.68;
+                color = speckle ? "#d63384" : (edgeFactor > 0.45 ? "#ffb7d5" : "#ff69b4");
+                ch = speckle ? "@" : pickGlyph(0.55 + Math.random() * 0.25);
+              }
+
+              if (!map[key]) {
+                map[key] = { lx: gx, ly: gy, ch: ch, color: color, layer: 1 };
+              }
+            }
+          }
+        }
+
+        for (var k in map) {
+          if (Object.prototype.hasOwnProperty.call(map, k)) pixels.push(map[k]);
+        }
+
+        // Golden glowing center stamens
+        for (var s = 0; s < 5; s++) {
+          var sa = (Math.PI * 2 * s) / 5 + 0.25;
+          var sr = 2.5 * scale;
+          pixels.push({
+            lx: Math.round(Math.cos(sa) * sr),
+            ly: Math.round(Math.sin(sa) * sr),
+            ch: "*",
+            color: "#ffd700",
+            layer: 2
+          });
+        }
+        pixels.push({ lx: 0, ly: 0, ch: "@", color: "#fff5f8", layer: 2 });
+
+        return pixels;
+      }
+
+      // White Baby's-Breath cluster head
+      function generateWhiteClusterPixels(scale) {
+        var out = [];
+        var subBlooms = [
+          { ox: 0, oy: 0, r: 4.3 * scale },
+          { ox: -4.2 * scale, oy: -2.2 * scale, r: 2.7 * scale },
+          { ox: 4.2 * scale, oy: -1.9 * scale, r: 2.7 * scale },
+          { ox: -2.6 * scale, oy: 3.6 * scale, r: 2.3 * scale },
+          { ox: 3.0 * scale, oy: 3.3 * scale, r: 2.4 * scale }
+        ];
+
+        var map = {};
+        for (var b = 0; b < subBlooms.length; b++) {
+          var sb = subBlooms[b];
+          var rr = Math.ceil(sb.r);
+          for (var dx = -rr; dx <= rr; dx++) {
+            for (var dy = -rr; dy <= rr; dy++) {
+              var dist = Math.sqrt(dx * dx + dy * dy);
+              if (dist <= sb.r) {
+                var ang = Math.atan2(dy, dx);
+                var star = 0.72 + 0.28 * Math.cos(ang * 5);
+                if (dist <= sb.r * star) {
+                  var gx = Math.round(sb.ox + dx);
+                  var gy = Math.round(sb.oy + dy);
+                  var key = gx + "," + gy;
+                  var color = dist < 1.1 ? "#ffd700" : (dist > sb.r * 0.62 ? "#fff5f8" : "#ffeef4");
+                  var ch = dist < 1.1 ? "o" : (dist > sb.r * 0.58 ? "+" : "*");
+                  map[key] = { lx: gx, ly: gy, ch: ch, color: color, layer: dist < 1.1 ? 2 : 1 };
+                }
+              }
+            }
+          }
+        }
+
+        for (var k in map) {
+          if (Object.prototype.hasOwnProperty.call(map, k)) out.push(map[k]);
+        }
+        return out;
+      }
+
+      // Build curved green ASCII stem + small ASCII leaves for a single flower
+      // Starts from root (x0, y0) and curves up to head (x1, y1)
+      function buildStemPoints(x0, y0, x1, y1, bendDir, isWhiteBranch) {
+        var pts = [];
+        var dx = x1 - x0;
+        var dy = y1 - y0;
+        var dist = Math.sqrt(dx * dx + dy * dy);
+        var steps = Math.max(18, Math.min(38, Math.round(dist / 7)));
+        var ctrlX = (x0 + x1) * 0.5 + bendDir * Math.min(48, Math.abs(dy) * 0.16 + 18);
+        var ctrlY = (y0 + y1) * 0.5 + 12;
+
+        for (var i = 0; i <= steps; i++) {
+          var t = i / steps;
+          var inv = 1 - t;
+          var x = inv * inv * x0 + 2 * inv * t * ctrlX + t * t * x1;
+          var y = inv * inv * y0 + 2 * inv * t * ctrlY + t * t * y1;
+
+          // Pick directional ASCII character from tangent
+          var tx = 2 * inv * (ctrlX - x0) + 2 * t * (x1 - ctrlX);
+          var ty = 2 * inv * (ctrlY - y0) + 2 * t * (y1 - ctrlY);
+          var slope = tx / (Math.abs(ty) + 0.001);
+          var ch = "|";
+          if (slope > 0.35) ch = "/";
+          else if (slope < -0.35) ch = "\\";
+          else if (i % 5 === 0) ch = "~";
+
+          var color = t > 0.72 ? "#7cfc00" : (t > 0.36 ? "#32cd32" : "#228b22");
+          pts.push({ x: x, y: y, ch: ch, color: color, t: t });
+
+          // Add small ASCII leaves along the stem
+          if (!isWhiteBranch && (i === Math.floor(steps * 0.36) || i === Math.floor(steps * 0.62))) {
+            var side = (i === Math.floor(steps * 0.36)) ? -1 : 1;
+            var leafLen = 4;
+            for (var l = 1; l <= leafLen; l++) {
+              pts.push({
+                x: x + side * l * (cellSize * 1.15),
+                y: y - l * (cellSize * 0.55),
+                ch: l === leafLen ? "v" : (side < 0 ? "\\" : "/"),
+                color: l >= 3 ? "#9ef01a" : "#32cd32",
+                t: t
+              });
+              if (l === 2) {
+                pts.push({
+                  x: x + side * l * (cellSize * 1.1),
+                  y: y + cellSize * 0.25,
+                  ch: "~",
+                  color: "#228b22",
+                  t: t
+                });
+              }
+            }
+          }
+
+          // Slender branching sub-stems for white baby's-breath clusters
+          if (isWhiteBranch && (i === Math.floor(steps * 0.55) || i === Math.floor(steps * 0.75))) {
+            var bSide = (i === Math.floor(steps * 0.55)) ? -1 : 1;
+            for (var b = 1; b <= 3; b++) {
+              pts.push({
+                x: x + bSide * b * (cellSize * 1.1),
+                y: y - b * (cellSize * 0.9),
+                ch: bSide < 0 ? "\\" : "/",
+                color: "#7cfc00",
+                t: t
+              });
+            }
+          }
+        }
+        return pts;
+      }
+
+      // Bouquet arrangement slots for all 7 flowers (5 pink lilies + 2 white blooms)
+      var BOUQUET_SLOTS = [
+        { ox: 0, oy: -4, type: "pink", scale: 1.04, bend: 0.2, stemFootX: 0 },
+        { ox: -13, oy: -12, type: "pink", scale: 0.92, bend: -1, stemFootX: -3.2 },
+        { ox: 13, oy: -11, type: "pink", scale: 0.90, bend: 1, stemFootX: 3.2 },
+        { ox: -15, oy: 4, type: "pink", scale: 0.86, bend: -0.9, stemFootX: -2.4 },
+        { ox: 15, oy: 5, type: "pink", scale: 0.84, bend: 0.9, stemFootX: 2.4 },
+        { ox: -7, oy: -15, type: "white", scale: 0.94, bend: -0.45, stemFootX: -1.2 },
+        { ox: 8, oy: 8, type: "white", scale: 0.90, bend: 0.55, stemFootX: 1.4 }
+      ];
+
+      // Build glowing green ASCII ribbon/tie wrapping the middle of the bouquet stems
+      function generateRibbonPoints() {
+        var out = [];
+        var halfW = 6.2;
+        for (var dx = -halfW; dx <= halfW; dx += 0.9) {
+          var curve = Math.sin(dx * 0.4) * 0.4;
+          out.push({
+            x: bouquetCenterX + dx * cellSize,
+            y: bouquetTieY - cellSize * 0.65 + curve * cellSize,
+            ch: "=",
+            color: "#a3ff57"
+          });
+          out.push({
+            x: bouquetCenterX + dx * cellSize,
+            y: bouquetTieY + cellSize * 0.65 + curve * cellSize,
+            ch: "=",
+            color: "#32cd32"
+          });
+        }
+        // Bow loops left & right
+        var loops = [-1, 1];
+        for (var li = 0; li < loops.length; li++) {
+          var side = loops[li];
+          for (var a = 0; a <= 12; a++) {
+            var ang = (a / 12) * Math.PI * 2;
+            out.push({
+              x: bouquetCenterX + (side * 4.5 + Math.cos(ang) * 2.5) * cellSize,
+              y: bouquetTieY + Math.sin(ang) * 1.9 * cellSize,
+              ch: a % 2 === 0 ? "*" : "~",
+              color: "#7cfc00"
+            });
+          }
+          // Hanging bow tails
+          for (var r = 1; r <= 6; r++) {
+            out.push({
+              x: bouquetCenterX + side * (1.2 + r * 0.6) * cellSize,
+              y: bouquetTieY + r * 1.15 * cellSize,
+              ch: side < 0 ? "/" : "\\",
+              color: r > 4 ? "#a3ff57" : "#32cd32"
+            });
+          }
+        }
+        return out;
+      }
+
+      // Generate a crisp, glowing ASCII Envelope with rectangular border,
+      // triangular top flap, and a glowing pink heart seal ♡ in the center
+      function generateEnvelopeTargets() {
+        var envW = Math.min(W * 0.78, 300);
+        var envH = Math.min(envW * 0.64, 192);
+        var cx = W * 0.5;
+        var cy = H * 0.44;
+        var left = cx - envW * 0.5;
+        var right = cx + envW * 0.5;
+        var top = cy - envH * 0.5;
+        var bottom = cy + envH * 0.5;
+        var step = Math.max(9.5, Math.min(12.5, envW / 24));
+
+        var targets = [];
+
+        // Rectangular borders
+        for (var x = left; x <= right; x += step) {
+          targets.push({ x: x, y: top, ch: (x === left || x + step > right) ? "+" : "=", color: "#ffe4f0" });
+          targets.push({ x: x, y: bottom, ch: (x === left || x + step > right) ? "+" : "=", color: "#ffe4f0" });
+        }
+        for (var y = top + step; y < bottom; y += step) {
+          targets.push({ x: left, y: y, ch: "|", color: "#ffe4f0" });
+          targets.push({ x: right, y: y, ch: "|", color: "#ffe4f0" });
+        }
+
+        // Subtle inner soft envelope fill
+        for (var iy = top + step * 1.4; iy < bottom - step; iy += step * 1.6) {
+          for (var ix = left + step * 1.5; ix < right - step; ix += step * 1.8) {
+            targets.push({ x: ix, y: iy, ch: ".", color: "rgba(255, 228, 240, 0.35)" });
+          }
+        }
+
+        // Triangular top flap lines meeting at center
+        var flapMidY = cy + envH * 0.04;
+        var flapSteps = 18;
+        for (var i = 1; i <= flapSteps; i++) {
+          var t = i / flapSteps;
+          targets.push({
+            x: left + (cx - left) * t,
+            y: top + (flapMidY - top) * t,
+            ch: "\\",
+            color: "#ffb7d5"
+          });
+          targets.push({
+            x: right - (right - cx) * t,
+            y: top + (flapMidY - top) * t,
+            ch: "/",
+            color: "#ffb7d5"
+          });
+        }
+
+        // Faint lower diagonal fold lines
+        var lowSteps = 10;
+        for (var j = 2; j < lowSteps; j++) {
+          var lt = j / lowSteps;
+          targets.push({
+            x: left + (cx - left) * lt * 0.72,
+            y: bottom - (bottom - flapMidY) * lt * 0.72,
+            ch: "/",
+            color: "rgba(255, 183, 213, 0.45)"
+          });
+          targets.push({
+            x: right - (right - cx) * lt * 0.72,
+            y: bottom - (bottom - flapMidY) * lt * 0.72,
+            ch: "\\",
+            color: "rgba(255, 183, 213, 0.45)"
+          });
+        }
+
+        // Glowing Pink ASCII Heart Seal ♡ in the center of the flap
+        var heartScale = Math.min(envW, envH) * 0.0135;
+        for (var a = 0; a < 28; a++) {
+          var ha = (a / 28) * Math.PI * 2;
+          var hx = 16 * Math.pow(Math.sin(ha), 3);
+          var hy = -(13 * Math.cos(ha) - 5 * Math.cos(2 * ha) - 2 * Math.cos(3 * ha) - Math.cos(4 * ha));
+          targets.push({
+            x: cx + hx * heartScale,
+            y: flapMidY + hy * heartScale - 2,
+            ch: a % 2 === 0 ? "♡" : "*",
+            color: "#ff69b4"
+          });
+        }
+        targets.push({ x: cx, y: flapMidY - 2, ch: "♡", color: "#fff5f8" });
+        targets.push({ x: cx - 7, y: flapMidY - 4, ch: "*", color: "#ffb7d5" });
+        targets.push({ x: cx + 7, y: flapMidY - 4, ch: "*", color: "#ffb7d5" });
+
+        return targets;
+      }
+
+      // =====================================================================
+      // 5. STATE MACHINE:
+      //    "PLANTING" -> "GATHERING" -> "BOUQUET_READY" -> "EXPLODING" -> "ENVELOPE_READY"
+      // =====================================================================
+      var phase = "PLANTING";
+      var flowers = [];
+      var ribbonPoints = [];
+      var morphParticles = []; // All particles during explode & morph into envelope
+      var sparkles = [];
+
+      var gatherStartTime = 0;
+      var gatherDuration = 1600;
+      var explodeStartTime = 0;
+      var explodeBurstDuration = 700;
+      var morphDuration = 1250;
+      var waitBeforeGatherTimer = null;
+
+      var counterPill = document.getElementById("counterPill");
+      var hintBar = document.getElementById("hintBar");
+      var hintText = document.getElementById("hintText");
+      var bouquetFooter = document.getElementById("bouquetFooter");
+      var openLetterBtn = document.getElementById("openLetterBtn");
+
+      function easeOutCubic(t) {
+        return 1 - Math.pow(1 - t, 3);
+      }
+
+      function easeInOutCubic(t) {
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      }
+
+      function recomputeTargetsForResize() {
+        ribbonPoints = generateRibbonPoints();
+        for (var i = 0; i < flowers.length; i++) {
+          var fl = flowers[i];
+          var slot = BOUQUET_SLOTS[fl.index % BOUQUET_SLOTS.length];
+          fl.bouquetX = bouquetCenterX + slot.ox * cellSize;
+          fl.bouquetY = bouquetCenterY + slot.oy * cellSize;
+          fl.bouquetStem = buildStemPoints(
+            bouquetCenterX + slot.stemFootX * cellSize,
+            bouquetTieY + 11 * cellSize,
+            fl.bouquetX,
+            fl.bouquetY + 2 * cellSize,
+            slot.bend,
+            fl.type === "white"
+          );
+        }
+        if (phase === "ENVELOPE_READY" || phase === "EXPLODING") {
+          var envTargets = generateEnvelopeTargets();
+          for (var m = 0; m < morphParticles.length; m++) {
+            var tgt = envTargets[m % envTargets.length];
+            morphParticles[m].tx = tgt.x;
+            morphParticles[m].ty = tgt.y;
+            morphParticles[m].tCh = tgt.ch;
+            morphParticles[m].tColor = tgt.color;
+          }
+        }
+      }
+
+      function spawnFlowerAt(tapX, tapY) {
+        if (flowers.length >= MAX_FLOWERS || phase !== "PLANTING") return;
+
+        var idx = flowers.length;
+        var slot = BOUQUET_SLOTS[idx];
+        var rawPixels = slot.type === "pink"
+          ? generatePinkLilyPixels(slot.scale)
+          : generateWhiteClusterPixels(slot.scale);
+
+        var clampedX = Math.max(54, Math.min(W - 54, tapX));
+        var clampedY = Math.max(88, Math.min(H - 170, tapY));
+        var rootX = clampedX + (Math.random() - 0.5) * 44;
+        var rootY = H + 12;
+
+        var originStem = buildStemPoints(
+          rootX,
+          rootY,
+          clampedX,
+          clampedY + 2 * cellSize,
+          slot.bend,
+          slot.type === "white"
+        );
+
+        var bouquetX = bouquetCenterX + slot.ox * cellSize;
+        var bouquetY = bouquetCenterY + slot.oy * cellSize;
+        var bouquetStem = buildStemPoints(
+          bouquetCenterX + slot.stemFootX * cellSize,
+          bouquetTieY + 11 * cellSize,
+          bouquetX,
+          bouquetY + 2 * cellSize,
+          slot.bend,
+          slot.type === "white"
+        );
+
+        var now = performance.now();
+        var particles = [];
+        for (var i = 0; i < rawPixels.length; i++) {
+          var rp = rawPixels[i];
+          var angle = Math.random() * Math.PI * 2;
+          var dist = 70 + Math.random() * 140;
+          particles.push({
+            lx: rp.lx,
+            ly: rp.ly,
+            ch: rp.ch,
+            color: rp.color,
+            layer: rp.layer,
+            ox: Math.cos(angle) * dist,
+            oy: Math.sin(angle) * dist - 80,
+            delay: Math.random() * 200,
+            duration: 460 + Math.random() * 220
+          });
+        }
+
+        flowers.push({
+          index: idx,
+          type: slot.type,
+          originX: clampedX,
+          originY: clampedY,
+          bouquetX: bouquetX,
+          bouquetY: bouquetY,
+          originStem: originStem,
+          bouquetStem: bouquetStem,
+          createdAt: now,
+          particles: particles
+        });
+
+        for (var s = 0; s < 14; s++) {
+          var sa = Math.random() * Math.PI * 2;
+          var sp = 0.7 + Math.random() * 2.1;
+          sparkles.push({
+            x: clampedX,
+            y: clampedY,
+            vx: Math.cos(sa) * sp,
+            vy: Math.sin(sa) * sp - 0.5,
+            life: 1,
+            decay: 0.018 + Math.random() * 0.014,
+            color: slot.type === "pink" ? "#ffb7d5" : "#fff5f8"
+          });
+        }
+
+        counterPill.textContent = "แตะเพื่อปลูกดอกไม้ (" + flowers.length + " / 7)";
+
+        if (flowers.length === MAX_FLOWERS) {
+          hintText.textContent = "กำลังรวบรวมช่อดอกไม้...";
+          waitBeforeGatherTimer = setTimeout(startGatheringPhase, 1100);
+        }
+      }
+
+      function startGatheringPhase() {
+        phase = "GATHERING";
+        gatherStartTime = performance.now();
+        ribbonPoints = generateRibbonPoints();
+        counterPill.textContent = "ช่อดอกไม้สำหรับ " + recipientName;
+      }
+
+      // Snapshot every single flower, stem, leaf & ribbon particle and explode -> morph into ASCII Envelope
+      function startExplodeAndMorphPhase() {
+        phase = "EXPLODING";
+        explodeStartTime = performance.now();
+        hintBar.classList.add("hidden");
+        bouquetFooter.classList.remove("visible");
+
+        var envTargets = generateEnvelopeTargets();
+        morphParticles = [];
+
+        function pushExplodeParticle(x, y, ch, color) {
+          var ang = Math.atan2(y - bouquetCenterY, x - bouquetCenterX) + (Math.random() - 0.5) * 0.9;
+          var speed = 130 + Math.random() * 240;
+          var swirl = (Math.random() - 0.5) * 1.4;
+          morphParticles.push({
+            sx: x,
+            sy: y,
+            ch: ch,
+            color: color,
+            vx: Math.cos(ang + swirl) * speed,
+            vy: Math.sin(ang + swirl) * speed,
+            tx: 0,
+            ty: 0,
+            tCh: ch,
+            tColor: color
+          });
+        }
+
+        // Gather flower heads
+        for (var i = 0; i < flowers.length; i++) {
+          var fl = flowers[i];
+          for (var p = 0; p < fl.particles.length; p++) {
+            var pt = fl.particles[p];
+            pushExplodeParticle(
+              fl.bouquetX + pt.lx * cellSize,
+              fl.bouquetY + pt.ly * cellSize,
+              pt.ch,
+              pt.color
+            );
+          }
+          // Gather stems & leaves
+          for (var st = 0; st < fl.bouquetStem.length; st++) {
+            var sp = fl.bouquetStem[st];
+            pushExplodeParticle(sp.x, sp.y, sp.ch, sp.color);
+          }
+        }
+
+        // Gather ribbon
+        for (var r = 0; r < ribbonPoints.length; r++) {
+          var rp = ribbonPoints[r];
+          pushExplodeParticle(rp.x, rp.y, rp.ch, rp.color);
+        }
+
+        // Ensure enough particles to cover every envelope target cleanly
+        while (morphParticles.length < envTargets.length) {
+          var rx = bouquetCenterX + (Math.random() - 0.5) * 120;
+          var ry = bouquetCenterY + (Math.random() - 0.5) * 120;
+          pushExplodeParticle(rx, ry, "*", Math.random() > 0.5 ? "#ffb7d5" : "#a3ff57");
+        }
+
+        // Shuffle targets and assign to every exploding particle
+        for (var m = 0; m < morphParticles.length; m++) {
+          var tgt = envTargets[m % envTargets.length];
+          morphParticles[m].tx = tgt.x;
+          morphParticles[m].ty = tgt.y;
+          morphParticles[m].tCh = tgt.ch;
+          morphParticles[m].tColor = tgt.color;
+          morphParticles[m].keepPrimary = (m < envTargets.length);
+        }
+
+        // Burst sparkles
+        for (var b = 0; b < 32; b++) {
+          var ba = Math.random() * Math.PI * 2;
+          var bsp = 1.6 + Math.random() * 4.2;
+          var cPick = b % 3 === 0 ? "#ffb7d5" : (b % 3 === 1 ? "#fff5f8" : "#a3ff57");
+          sparkles.push({
+            x: bouquetCenterX,
+            y: bouquetCenterY + cellSize * 6,
+            vx: Math.cos(ba) * bsp,
+            vy: Math.sin(ba) * bsp,
+            life: 1,
+            decay: 0.015 + Math.random() * 0.014,
+            color: cPick
+          });
+        }
+      }
+
+      function resetAll() {
+        if (waitBeforeGatherTimer) {
+          clearTimeout(waitBeforeGatherTimer);
+          waitBeforeGatherTimer = null;
+        }
+        flowers = [];
+        ribbonPoints = [];
+        morphParticles = [];
+        sparkles = [];
+        phase = "PLANTING";
+        counterPill.textContent = "แตะเพื่อปลูกดอกไม้ (0 / 7)";
+        hintText.textContent = "แตะหน้าจอเพื่อปลูกดอกไม้พร้อมก้าน";
+        hintBar.classList.remove("hidden");
+        bouquetFooter.classList.remove("visible");
+        openLetterBtn.classList.remove("show");
+      }
+
+      // =====================================================================
+      // 6. MAIN RENDER LOOP
+      // =====================================================================
+      function draw(now) {
+        var tSec = now * 0.001;
+
+        // 1. Deep obsidian black background
+        ctx.fillStyle = "rgba(5, 5, 8, 0.94)";
+        ctx.fillRect(0, 0, W, H);
+
+        // 2. Subtle falling green Matrix ASCII rain
+        ctx.font = matrixFontSize + 'px "Courier New", Courier, monospace';
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        for (var m = 0; m < matrixCols.length; m++) {
+          var col = matrixCols[m];
+          col.y += col.speed;
+          if (col.y - col.length * 14 > H) {
+            col.y = -Math.random() * 120;
+            col.x = Math.floor(Math.random() * Math.ceil(W / 16)) * 16 + 8;
+          }
+          for (var j = 0; j < col.length; j++) {
+            var cy = col.y - j * 14;
+            if (cy < -14 || cy > H + 14) continue;
+            var charIdx = (col.seed + j + Math.floor(tSec * 4)) % MATRIX_CHARS.length;
+            var ch = MATRIX_CHARS.charAt(charIdx);
+            var fade = (1 - j / col.length) * col.alpha;
+            ctx.fillStyle = j === 0
+              ? "rgba(173, 255, 47, " + Math.min(0.42, fade * 2.2).toFixed(3) + ")"
+              : "rgba(50, 205, 50, " + fade.toFixed(3) + ")";
+            ctx.fillText(ch, col.x, cy);
+          }
+        }
+
+        var glyphFontSize = Math.max(8, Math.round(cellSize * 1.48));
+        ctx.font = "bold " + glyphFontSize + 'px "Courier New", Courier, monospace';
+
+        // PHASE 1 & 2: Planting / Gathering / Bouquet Ready
+        if (phase === "PLANTING" || phase === "GATHERING" || phase === "BOUQUET_READY") {
+          var gatherT = 0;
+          if (phase === "GATHERING" || phase === "BOUQUET_READY") {
+            gatherT = Math.min(1, (now - gatherStartTime) / gatherDuration);
+            if (gatherT >= 1 && phase === "GATHERING") {
+              phase = "BOUQUET_READY";
+              bouquetFooter.classList.add("visible");
+              hintText.textContent = "แตะหน้าจอ 1 ครั้งเพื่อเปลี่ยนช่อดอกไม้เป็นจดหมาย 💌";
+              hintBar.classList.remove("hidden");
+            }
+          }
+          var eg = easeInOutCubic(gatherT);
+
+          // Draw green ASCII stems & leaves first (behind flower heads)
+          for (var i = 0; i < flowers.length; i++) {
+            var fl = flowers[i];
+            var stemElapsed = now - fl.createdAt;
+            var stemGrowT = Math.min(1, stemElapsed / 520);
+            var stemLen = Math.min(fl.originStem.length, fl.bouquetStem.length);
+
+            for (var s = 0; s < stemLen; s++) {
+              var oPt = fl.originStem[s];
+              var bPt = fl.bouquetStem[s];
+              if (oPt.t > stemGrowT) continue;
+              var sx = oPt.x + (bPt.x - oPt.x) * eg;
+              var sy = oPt.y + (bPt.y - oPt.y) * eg;
+              sx += Math.sin(tSec * 1.6 + s * 0.14) * (1.1 * (oPt.t));
+              ctx.fillStyle = oPt.color;
+              ctx.fillText(oPt.ch, sx, sy);
+            }
+          }
+
+          // Draw ribbon wrapping the bundled stems
+          if (gatherT > 0.35 && ribbonPoints.length > 0) {
+            var ribT = Math.min(1, (gatherT - 0.35) / 0.5);
+            ctx.globalAlpha = easeOutCubic(ribT);
+            for (var r = 0; r < ribbonPoints.length; r++) {
+              var rp = ribbonPoints[r];
+              ctx.fillStyle = rp.color;
+              ctx.fillText(rp.ch, rp.x, rp.y);
+            }
+            ctx.globalAlpha = 1;
+          }
+
+          // Draw flower heads
+          for (var k = 0; k < flowers.length; k++) {
+            var fw = flowers[k];
+            var sway = Math.sin(tSec * 1.8 + fw.index * 1.1) * (phase === "BOUQUET_READY" ? 2.2 : 1.0);
+            var cx = fw.originX + (fw.bouquetX - fw.originX) * eg + sway;
+            var cy = fw.originY + (fw.bouquetY - fw.originY) * eg;
+            var elapsed = now - fw.createdAt;
+
+            for (var layer = 1; layer <= 2; layer++) {
+              for (var p = 0; p < fw.particles.length; p++) {
+                var pt = fw.particles[p];
+                if (pt.layer !== layer) continue;
+                var ptT = Math.max(0, Math.min(1, (elapsed - pt.delay) / pt.duration));
+                if (ptT <= 0) continue;
+                var ep = easeOutCubic(ptT);
+                var px = cx + pt.lx * cellSize + pt.ox * (1 - ep);
+                var py = cy + pt.ly * cellSize + pt.oy * (1 - ep);
+                ctx.globalAlpha = ep;
+                ctx.fillStyle = pt.color;
+                ctx.fillText(pt.ch, px, py);
+              }
+            }
+            ctx.globalAlpha = 1;
+          }
+        }
+
+        // PHASE 3: Explode Outward -> Morph into Crisp Glowing ASCII Envelope
+        if (phase === "EXPLODING" || phase === "ENVELOPE_READY") {
+          var exElapsed = now - explodeStartTime;
+          var burstT = Math.min(1, exElapsed / explodeBurstDuration);
+          var morphT = Math.max(0, Math.min(1, (exElapsed - explodeBurstDuration * 0.72) / morphDuration));
+          var em = easeInOutCubic(morphT);
+
+          if (morphT >= 1 && phase === "EXPLODING") {
+            phase = "ENVELOPE_READY";
+            counterPill.textContent = "จดหมายถึง " + recipientName + " 💌";
+            openLetterBtn.classList.add("show");
+          }
+
+          ctx.font = 'bold 12px "Courier New", Courier, monospace';
+          for (var mp = 0; mp < morphParticles.length; mp++) {
+            var pObj = morphParticles[mp];
+            var burstEase = easeOutCubic(burstT);
+            var bx = pObj.sx + pObj.vx * burstEase * 0.85;
+            var by = pObj.sy + pObj.vy * burstEase * 0.85;
+
+            var fx = bx + (pObj.tx - bx) * em;
+            var fy = by + (pObj.ty - by) * em;
+
+            if (phase === "ENVELOPE_READY") {
+              fy += Math.sin(tSec * 2.1) * 3.5;
+            }
+
+            if (em > 0.7 && !pObj.keepPrimary) {
+              ctx.globalAlpha = Math.max(0, 1 - (em - 0.7) / 0.3);
+            } else {
+              ctx.globalAlpha = 1;
+            }
+            ctx.fillStyle = em > 0.45 ? pObj.tColor : pObj.color;
+            ctx.fillText(em > 0.5 ? pObj.tCh : pObj.ch, fx, fy);
+          }
+          ctx.globalAlpha = 1;
+        }
+
+        // Floating sparkles
+        ctx.font = 'bold 12px "Courier New", Courier, monospace';
+        for (var sp = sparkles.length - 1; sp >= 0; sp--) {
+          var sObj = sparkles[sp];
+          sObj.x += sObj.vx;
+          sObj.y += sObj.vy;
+          sObj.life -= sObj.decay;
+          if (sObj.life <= 0) {
+            sparkles.splice(sp, 1);
+            continue;
+          }
+          ctx.globalAlpha = sObj.life;
+          ctx.fillStyle = sObj.color;
+          ctx.fillText("*", sObj.x, sObj.y);
+        }
+        ctx.globalAlpha = 1;
+
+        requestAnimationFrame(draw);
+      }
+
+      // =====================================================================
+      // 7. INTERACTIONS & MODALS
+      // =====================================================================
+      function showRipple(x, y) {
+        var el = document.createElement("div");
+        el.className = "tap-ripple";
+        el.style.left = x + "px";
+        el.style.top = y + "px";
+        document.body.appendChild(el);
+        setTimeout(function () {
+          if (el.parentNode) el.parentNode.removeChild(el);
+        }, 700);
+      }
+
+      var letterModal = document.getElementById("letterModal");
+      var editModal = document.getElementById("editModal");
+
+      canvas.addEventListener("pointerdown", function (e) {
+        if (letterModal.classList.contains("open") || editModal.classList.contains("open")) {
+          return;
+        }
+        showRipple(e.clientX, e.clientY);
+
+        if (phase === "PLANTING") {
+          spawnFlowerAt(e.clientX, e.clientY);
+        } else if (phase === "BOUQUET_READY") {
+          startExplodeAndMorphPhase();
+        }
+      });
+
+      document.getElementById("replayBtn").addEventListener("click", resetAll);
+
+      // Secret Letter Modal
+      openLetterBtn.addEventListener("click", function () {
+        letterModal.classList.add("open");
+      });
+
+      function closeLetter() {
+        letterModal.classList.remove("open");
+      }
+
+      document.getElementById("closeLetterBtn").addEventListener("click", closeLetter);
+      document.getElementById("closeLetterOkBtn").addEventListener("click", closeLetter);
+      letterModal.addEventListener("click", closeLetter);
+      document.getElementById("modalReplayBtn").addEventListener("click", function () {
+        closeLetter();
+        resetAll();
+      });
+
+      // Edit Message & Share Link Modal
+      var inputName = document.getElementById("inputName");
+      var inputMsg = document.getElementById("inputMsg");
+      var shareUrlField = document.getElementById("shareUrlField");
+      var copyStatus = document.getElementById("copyStatus");
+
+      function updateShareField() {
+        var n = inputName.value.trim() || DEFAULT_NAME;
+        var m = inputMsg.value.trim() || DEFAULT_MSG;
+        shareUrlField.value = buildShareUrl(n, m);
+      }
+
+      function openEdit() {
+        closeLetter();
+        inputName.value = recipientName;
+        inputMsg.value = letterMessage;
+        updateShareField();
+        copyStatus.style.opacity = "0";
+        editModal.classList.add("open");
+      }
+
+      function closeEdit() {
+        editModal.classList.remove("open");
+      }
+
+      document.getElementById("editMsgBtn").addEventListener("click", openEdit);
+      document.getElementById("closeEditBtn").addEventListener("click", closeEdit);
+      editModal.addEventListener("click", closeEdit);
+
+      inputName.addEventListener("input", updateShareField);
+      inputMsg.addEventListener("input", updateShareField);
+
+      document.getElementById("copyBtn").addEventListener("click", function () {
+        var ok = false;
+        try {
+          shareUrlField.focus();
+          shareUrlField.select();
+          shareUrlField.setSelectionRange(0, 99999);
+          ok = document.execCommand("copy");
+        } catch (err) {}
+        if (!ok && navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(shareUrlField.value).catch(function () {});
+        }
+        copyStatus.style.opacity = "1";
+        setTimeout(function () {
+          copyStatus.style.opacity = "0";
+        }, 2000);
+      });
+
+      document.getElementById("saveBtn").addEventListener("click", function () {
+        recipientName = inputName.value.trim() || DEFAULT_NAME;
+        letterMessage = inputMsg.value.trim() || DEFAULT_MSG;
+        syncTextUI();
+        try {
+          var href = window.location.href || "";
+          if (href.indexOf("about:") !== 0 && href.indexOf("blob:") !== 0) {
+            window.history.replaceState({}, "", buildShareUrl(recipientName, letterMessage));
+          }
+        } catch (err) {}
+        closeEdit();
+        letterModal.classList.add("open");
+      });
+
+      // Boot
+      window.addEventListener("resize", resizeCanvas);
+      resizeCanvas();
+      requestAnimationFrame(draw);
+    })();
+  </script>
+</body>
+</html>
